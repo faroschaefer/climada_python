@@ -1082,15 +1082,19 @@ class TCTracks:
                     # See https://github.com/pydata/xarray/issues/4167
                     warnings.simplefilter(action="ignore", category=FutureWarning)
 
+                    # Convert the radii to double precision. Otherwise, `equal_timestep` might
+                    # drop valid values that are next to missing (NaN) values.
                     track_ds["rmw"] = (
                         track_ds["rmw"]
                         .ffill(dim="date_time", limit=1)
                         .bfill(dim="date_time", limit=1)
+                        .astype(np.float64)
                     )
                     track_ds["roci"] = (
                         track_ds["roci"]
                         .ffill(dim="date_time", limit=1)
                         .bfill(dim="date_time", limit=1)
+                        .astype(np.float64)
                     )
                     track_ds["poci"] = (
                         track_ds["poci"]

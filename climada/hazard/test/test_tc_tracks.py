@@ -111,7 +111,7 @@ class TestIbtracs(unittest.TestCase):
         )
         penv_ref = np.ones(97) * 1010
         penv_ref[26:36] = [1011, 1012, 1013, 1014, 1015, 1015, 1014, 1014, 1014, 1012]
-        rmax_ref = np.zeros(97)
+        rmax_ref = np.full(97, np.nan)
         rmax_ref[63:82] = [
             10.0,
             10.0,
@@ -261,15 +261,21 @@ class TestIbtracs(unittest.TestCase):
         np.testing.assert_array_equal(track_ds["radius_max_wind"].values, np.nan)
 
     def test_ibtracs_missing_radius(self):
-        """Missing radii are NaN, so that they don't affect the interpolation"""
-        # the last 5 values of `radius_oci` are missing, the last observed value is 300
-        tc_track = tc.TCTracks.from_ibtracs_netcdf(storm_id="2005236N23285")
-        radius_oci = tc_track.get_track()["radius_oci"].values
-        np.testing.assert_array_equal(radius_oci[-6:], [300] + 5 * [np.nan])
+        """Missing radii are NaN and don't affect the interpolation of observed values"""
+        # radii are missing at the start of the first and at the end of the second track
+        tc_track = tc.TCTracks.from_ibtracs_netcdf(
+            provider="usa", storm_id=["2005226N13316", "2005236N23285"]
+        )
+        observed = [track["radius_max_wind"].copy() for track in tc_track.data]
+        self.assertTrue(np.isnan(observed[0][0]))
+        self.assertTrue(np.isnan(observed[1][-1]))
 
         tc_track.equal_timestep(time_step_h=1)
-        radius_oci = tc_track.get_track()["radius_oci"].values
-        np.testing.assert_array_equal(radius_oci[-16:], [300] + 15 * [np.nan])
+        for obs, track in zip(observed, tc_track.data):
+            interpolated = track["radius_max_wind"]
+            self.assertEqual(interpolated.min(), obs.min())
+            # observed values are unchanged at the time steps that are in both tracks
+            np.testing.assert_array_equal(*xr.align(interpolated, obs, join="inner"))
 
     def test_ibtracs_scale_wind(self):
         """Read a tropical cyclone and scale wind speed according to agency."""
