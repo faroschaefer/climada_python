@@ -687,6 +687,7 @@ class TCTracks:
         Resulting tracks are required to have both pressure and wind speed information at all time
         steps. Therefore, all track positions where one of wind speed or pressure are missing are
         discarded unless one of `interpolate_missing` or `estimate_missing` are active.
+        Missing values of `radius_max_wind` and `radius_oci` are NaN in the resulting tracks.
 
         Some corrections are automatically applied, such as: `environmental_pressure` is enforced
         to be larger than `central_pressure`.
@@ -917,6 +918,9 @@ class TCTracks:
                         ibtracs_ds[f"usa_{tc_var}"], np.nan
                     )
                 all_vals = ibtracs_ds[ag_vars].to_array(dim="agency")
+                if tc_var in ["rmw", "roci"]:
+                    # some missing radii are given as negative values (-99) in IBTrACS
+                    all_vals = all_vals.where(all_vals > 0)
                 # argmax returns the first True (i.e. valid) along the 'agency' dimension
                 preferred_idx = (
                     all_vals.notnull().any(dim="date_time").argmax(dim="agency")
@@ -1081,17 +1085,19 @@ class TCTracks:
                     # See https://github.com/pydata/xarray/issues/4167
                     warnings.simplefilter(action="ignore", category=FutureWarning)
 
+                    # Convert the radii to double precision. Otherwise, `equal_timestep` might
+                    # drop valid values that are next to missing (NaN) values.
                     track_ds["rmw"] = (
                         track_ds["rmw"]
                         .ffill(dim="date_time", limit=1)
                         .bfill(dim="date_time", limit=1)
-                        .fillna(0)
+                        .astype(np.float64)
                     )
                     track_ds["roci"] = (
                         track_ds["roci"]
                         .ffill(dim="date_time", limit=1)
                         .bfill(dim="date_time", limit=1)
-                        .fillna(0)
+                        .astype(np.float64)
                     )
                     track_ds["poci"] = (
                         track_ds["poci"]

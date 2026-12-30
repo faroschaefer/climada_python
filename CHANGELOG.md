@@ -16,6 +16,8 @@ Code freeze date: YYYY-MM-DD
 
 ### Fixed
 
+- `TCTracks.from_ibtracs_netcdf` stores missing values of `radius_max_wind` and `radius_oci` as NaN instead of 0, so that `equal_timestep` no longer interpolates towards 0
+
 ### Deprecated
 
 ### Removed
