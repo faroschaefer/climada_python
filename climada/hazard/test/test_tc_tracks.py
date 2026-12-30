@@ -277,6 +277,14 @@ class TestIbtracs(unittest.TestCase):
             # observed values are unchanged at the time steps that are in both tracks
             np.testing.assert_array_equal(*xr.align(interpolated, obs, join="inner"))
 
+    def test_ibtracs_negative_radius(self):
+        """Negative radii in IBTrACS are treated as missing"""
+        # the first values of `td9635_roci` are -99 for this storm
+        tc_track = tc.TCTracks.from_ibtracs_netcdf(storm_id="1972221N11151")
+        radius_oci = tc_track.get_track()["radius_oci"]
+        self.assertTrue(np.isnan(radius_oci[0]))
+        self.assertGreater(radius_oci.min(), 0)
+
     def test_ibtracs_scale_wind(self):
         """Read a tropical cyclone and scale wind speed according to agency."""
         storm_id = "2012152N12130"

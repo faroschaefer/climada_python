@@ -918,6 +918,9 @@ class TCTracks:
                         ibtracs_ds[f"usa_{tc_var}"], np.nan
                     )
                 all_vals = ibtracs_ds[ag_vars].to_array(dim="agency")
+                if tc_var in ["rmw", "roci"]:
+                    # some missing radii are given as negative values (-99) in IBTrACS
+                    all_vals = all_vals.where(all_vals > 0)
                 # argmax returns the first True (i.e. valid) along the 'agency' dimension
                 preferred_idx = (
                     all_vals.notnull().any(dim="date_time").argmax(dim="agency")
