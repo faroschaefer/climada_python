@@ -258,7 +258,18 @@ class TestIbtracs(unittest.TestCase):
         self.assertEqual(track_ds.attrs["data_provider"], "ibtracs_official")
         self.assertAlmostEqual(track_ds["lon"].values[19], 137.6, places=4)
         self.assertAlmostEqual(track_ds["central_pressure"].values[19], 980, places=5)
-        np.testing.assert_array_equal(track_ds["radius_max_wind"].values, 0)
+        np.testing.assert_array_equal(track_ds["radius_max_wind"].values, np.nan)
+
+    def test_ibtracs_missing_radius(self):
+        """Missing radii are NaN, so that they don't affect the interpolation"""
+        # the last 5 values of `radius_oci` are missing, the last observed value is 300
+        tc_track = tc.TCTracks.from_ibtracs_netcdf(storm_id="2005236N23285")
+        radius_oci = tc_track.get_track()["radius_oci"].values
+        np.testing.assert_array_equal(radius_oci[-6:], [300] + 5 * [np.nan])
+
+        tc_track.equal_timestep(time_step_h=1)
+        radius_oci = tc_track.get_track()["radius_oci"].values
+        np.testing.assert_array_equal(radius_oci[-16:], [300] + 15 * [np.nan])
 
     def test_ibtracs_scale_wind(self):
         """Read a tropical cyclone and scale wind speed according to agency."""

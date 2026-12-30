@@ -687,6 +687,7 @@ class TCTracks:
         Resulting tracks are required to have both pressure and wind speed information at all time
         steps. Therefore, all track positions where one of wind speed or pressure are missing are
         discarded unless one of `interpolate_missing` or `estimate_missing` are active.
+        Missing values of `radius_max_wind` and `radius_oci` are NaN in the resulting tracks.
 
         Some corrections are automatically applied, such as: `environmental_pressure` is enforced
         to be larger than `central_pressure`.
@@ -1085,13 +1086,11 @@ class TCTracks:
                         track_ds["rmw"]
                         .ffill(dim="date_time", limit=1)
                         .bfill(dim="date_time", limit=1)
-                        .fillna(0)
                     )
                     track_ds["roci"] = (
                         track_ds["roci"]
                         .ffill(dim="date_time", limit=1)
                         .bfill(dim="date_time", limit=1)
-                        .fillna(0)
                     )
                     track_ds["poci"] = (
                         track_ds["poci"]
